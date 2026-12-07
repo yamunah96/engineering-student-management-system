@@ -1,0 +1,876 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Engineering College - Student Management System</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      color: #0A0A0A;
+      background-color: #FFFFFF;
+      background-image: linear-gradient(#ECEEF3 1px, transparent 1px),
+        linear-gradient(90deg, #ECEEF3 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    main { max-width: 1200px; margin: 0 auto; padding: 28px 16px 60px; }
+    header { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    h1 { margin: 0; font-size: 28px; }
+    h1 span { background: #FDE047; padding: 0 6px; }
+    h2 { margin: 0 0 14px; font-size: 20px; }
+    h3 { margin: 18px 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: #5B21B6; }
+    .status { font-weight: bold; color: #5B21B6; margin: 0; }
+    .status.down { color: #DC2626; }
+    .card { background: #FFF; border: 3px solid #0A0A0A; border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+    .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
+
+    nav.tabs { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+    nav.tabs button { background: #FFF; color: #0A0A0A; }
+    nav.tabs button.active { background: #FDE047; }
+    .tab { display: none; }
+    .tab.active { display: block; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+    label { display: flex; flex-direction: column; gap: 4px; font-weight: bold; font-size: 13px; }
+    label .req { color: #DC2626; }
+    input, select { padding: 9px; border: 2px solid #0A0A0A; border-radius: 8px; font-size: 14px; font-family: inherit; background: #FFF; }
+    input.invalid, select.invalid { border-color: #DC2626; background: #FEF2F2; }
+    .field-error { color: #DC2626; font-size: 12px; font-weight: normal; min-height: 0; }
+    .hint { color: #71717A; font-size: 12px; font-weight: normal; }
+    input.mark { width: 72px; }
+    button {
+      padding: 9px 16px; border: 2px solid #0A0A0A; border-radius: 8px; background: #5B21B6;
+      color: #FFF; font-weight: bold; cursor: pointer; font-size: 14px;
+    }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    button.secondary { background: #FFF; color: #0A0A0A; }
+    button.danger { background: #DC2626; }
+    button.tiny { padding: 4px 9px; font-size: 12px; }
+    .actions { margin-top: 16px; display: flex; gap: 8px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid #E4E4E7; vertical-align: middle; }
+    th { background: #F4F4F5; font-size: 12px; text-transform: uppercase; letter-spacing: .4px; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .wrap { overflow-x: auto; }
+    tr.clickable { cursor: pointer; }
+    tr.clickable:hover td { background: #FEFCE8; }
+
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: bold; border: 2px solid #0A0A0A; white-space: nowrap; }
+    .badge.active { background: #BBF7D0; }
+    .badge.graduated { background: #BFDBFE; }
+    .badge.left { background: #E4E4E7; }
+    .badge.warn { background: #FEF3C7; }
+    .badge.bad { background: #FECACA; }
+    .fail { color: #DC2626; font-weight: bold; }
+    .muted { color: #71717A; }
+
+    .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .stat { background: #FFF; border: 3px solid #0A0A0A; border-radius: 12px; padding: 14px 16px; }
+    .stat .label { font-size: 12px; font-weight: bold; text-transform: uppercase; color: #52525B; }
+    .stat .value { font-size: 30px; font-weight: bold; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .stat .sub { font-size: 12px; color: #71717A; margin-top: 2px; }
+
+    .bar { display: flex; align-items: center; gap: 8px; }
+    .bar i { display: block; height: 10px; background: #5B21B6; border-radius: 0 4px 4px 0; min-width: 2px; }
+
+    .msg { margin: 10px 0 0; font-weight: bold; }
+    .msg.error { color: #DC2626; }
+    .msg.ok { color: #15803D; }
+
+    dialog { border: 3px solid #0A0A0A; border-radius: 12px; padding: 0; width: min(950px, 95vw); max-height: 90vh; }
+    dialog::backdrop { background: rgba(10, 10, 10, .45); }
+    .dialog-head { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 3px solid #0A0A0A; background: #FDE047; position: sticky; top: 0; }
+    .dialog-body { padding: 20px; }
+    .details { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px 20px; }
+    .details div span { display: block; font-size: 12px; color: #71717A; }
+    .details div b { font-size: 14px; }
+  </style>
+</head>
+
+<body>
+  <main>
+    <header>
+      <h1><span>Engineering College</span> Student Management System</h1>
+      <p class="status" id="status">Checking API…</p>
+    </header>
+
+    <nav class="tabs">
+      <button data-tab="dashboard" class="active">Dashboard</button>
+      <button data-tab="students">Students</button>
+      <button data-tab="marks">Marks Entry</button>
+      <button data-tab="courses">Courses</button>
+    </nav>
+
+    <!-- ============================ DASHBOARD ============================ -->
+    <section class="tab active" id="tab-dashboard">
+      <div class="stats" id="stats"></div>
+      <div class="card">
+        <h2>Department overview</h2>
+        <div class="wrap">
+          <table>
+            <thead><tr><th>Department</th><th>Students</th><th class="num">Active</th><th class="num">Avg attendance</th><th class="num">Avg CGPA</th><th class="num">Backlogs</th></tr></thead>
+            <tbody id="dept-rows"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="card">
+          <h2>Top performers</h2>
+          <table>
+            <thead><tr><th>#</th><th>Student</th><th>Dept</th><th class="num">CGPA</th></tr></thead>
+            <tbody id="top-rows"></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h2>Students needing attention</h2>
+          <p class="muted" id="risk-note" style="margin-top:-8px"></p>
+          <table>
+            <thead><tr><th>Student</th><th>Dept</th><th>Reason</th></tr></thead>
+            <tbody id="risk-rows"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Active students by semester</h2>
+        <div class="wrap">
+          <table>
+            <thead><tr id="sem-head"></tr></thead>
+            <tbody><tr id="sem-row"></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ STUDENTS ============================ -->
+    <section class="tab" id="tab-students">
+      <div class="card">
+        <h2 id="form-title">Register a new student</h2>
+        <form id="student-form" novalidate>
+          <p class="muted" style="margin:-6px 0 0">All fields are required.</p>
+          <h3>Academic</h3>
+          <div class="grid">
+            <label>Department
+              <select name="department_code" class="dept-select" required></select>
+              <span class="field-error"></span>
+            </label>
+            <label>Enrollment date
+              <input name="enrollment_date" type="date" required min="2010-01-01">
+              <span class="field-error"></span>
+            </label>
+            <label>Register number
+              <input name="register_number" required maxlength="12" placeholder="23CSE014" style="text-transform:uppercase">
+              <span class="hint" id="reg-hint">Format: YY + DEPT + 3 digits</span>
+              <span class="field-error"></span>
+            </label>
+            <label>Current semester
+              <select name="current_semester" required>
+                <option>1</option><option>2</option><option>3</option><option>4</option>
+                <option>5</option><option>6</option><option>7</option><option>8</option>
+              </select>
+              <span class="field-error"></span>
+            </label>
+            <label>Section
+              <select name="section" required><option>A</option><option>B</option><option>C</option><option>D</option></select>
+              <span class="field-error"></span>
+            </label>
+            <label>Attendance %
+              <input name="attendance" type="number" min="0" max="100" step="0.1" required placeholder="92.5">
+              <span class="field-error"></span>
+            </label>
+            <label>Status
+              <select name="status" required>
+                <option value="active">active</option>
+                <option value="graduated">graduated</option>
+                <option value="left">left</option>
+              </select>
+              <span class="field-error"></span>
+            </label>
+          </div>
+
+          <h3>Personal</h3>
+          <div class="grid">
+            <label>Full name
+              <input name="name" required minlength="2" maxlength="100" placeholder="Asha Raghavendra">
+              <span class="field-error"></span>
+            </label>
+            <label>Gender
+              <select name="gender" required>
+                <option value="">Select…</option><option>Female</option><option>Male</option><option>Other</option>
+              </select>
+              <span class="field-error"></span>
+            </label>
+            <label>Date of birth
+              <input name="date_of_birth" type="date" required>
+              <span class="hint">Must be 16-30 years old at enrollment</span>
+              <span class="field-error"></span>
+            </label>
+          </div>
+
+          <h3>Contact</h3>
+          <div class="grid">
+            <label>Email
+              <input name="email" type="email" required placeholder="asha@example.com">
+              <span class="field-error"></span>
+            </label>
+            <label>Mobile
+              <input name="phone" type="tel" required maxlength="14" placeholder="9876543210">
+              <span class="field-error"></span>
+            </label>
+            <label>City
+              <input name="city" required placeholder="Bengaluru">
+              <span class="field-error"></span>
+            </label>
+            <label>Guardian name
+              <input name="guardian_name" required placeholder="R. Kumar">
+              <span class="field-error"></span>
+            </label>
+            <label>Guardian mobile
+              <input name="guardian_phone" type="tel" required maxlength="14" placeholder="9123456780">
+              <span class="field-error"></span>
+            </label>
+          </div>
+
+          <div class="actions">
+            <button type="submit" id="save-btn">Register Student</button>
+            <button type="button" class="secondary" id="cancel-btn" hidden>Cancel</button>
+          </div>
+          <p class="msg" id="student-msg"></p>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Students <span class="muted" id="student-count" style="font-size:14px"></span></h2>
+        <div class="row" style="margin-bottom:14px">
+          <label>Search <input id="search" placeholder="name, register no, email, city…" style="min-width:250px"></label>
+          <label>Department <select id="filter-dept" class="dept-select" data-all="All departments"></select></label>
+          <label>Semester
+            <select id="filter-sem">
+              <option value="">All</option>
+              <option>1</option><option>2</option><option>3</option><option>4</option>
+              <option>5</option><option>6</option><option>7</option><option>8</option>
+            </select>
+          </label>
+          <label>Status
+            <select id="filter-status">
+              <option value="">All</option><option value="active">active</option>
+              <option value="graduated">graduated</option><option value="left">left</option>
+            </select>
+          </label>
+        </div>
+        <div class="wrap">
+          <table>
+            <thead>
+              <tr><th>Register no</th><th>Name</th><th>Dept</th><th class="num">Sem</th><th>Sec</th>
+                <th class="num">Attendance</th><th class="num">CGPA</th><th class="num">Backlogs</th><th>Status</th><th></th></tr>
+            </thead>
+            <tbody id="student-rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ MARKS ============================ -->
+    <section class="tab" id="tab-marks">
+      <div class="card">
+        <h2>Enter semester marks</h2>
+        <div class="row">
+          <label>Department <select id="marks-dept" class="dept-select" data-all="All departments"></select></label>
+          <label>Student <select id="marks-student" style="min-width:300px"></select></label>
+          <label>Semester <select id="marks-sem"></select></label>
+        </div>
+        <p class="muted" id="grading-note"></p>
+        <div class="wrap">
+          <table>
+            <thead>
+              <tr><th>Code</th><th>Course</th><th class="num">Credits</th><th>Internal /40</th><th>External /60</th>
+                <th class="num">Total</th><th>Grade</th><th></th></tr>
+            </thead>
+            <tbody id="marks-rows"></tbody>
+          </table>
+        </div>
+        <div class="actions"><button id="save-marks">Save Marks</button></div>
+        <p class="msg" id="marks-msg"></p>
+      </div>
+      <div class="card">
+        <h2>Result summary</h2>
+        <div id="marks-summary"></div>
+      </div>
+    </section>
+
+    <!-- ============================ COURSES ============================ -->
+    <section class="tab" id="tab-courses">
+      <div class="card">
+        <h2>Add a course</h2>
+        <form id="course-form" class="row" novalidate>
+          <label>Department <select name="department_code" class="dept-select" required></select><span class="field-error"></span></label>
+          <label>Semester
+            <select name="semester" required>
+              <option>1</option><option>2</option><option>3</option><option>4</option>
+              <option>5</option><option>6</option><option>7</option><option>8</option>
+            </select><span class="field-error"></span>
+          </label>
+          <label>Course code <input name="code" required placeholder="CSE306" style="width:110px;text-transform:uppercase"><span class="field-error"></span></label>
+          <label>Course name <input name="name" required placeholder="Course name" style="min-width:240px"><span class="field-error"></span></label>
+          <label>Credits <input name="credits" type="number" min="1" max="10" required style="width:80px"><span class="field-error"></span></label>
+          <button type="submit">Add Course</button>
+        </form>
+        <p class="msg" id="course-msg"></p>
+      </div>
+      <div class="card">
+        <h2>Curriculum</h2>
+        <div class="row" style="margin-bottom:6px">
+          <label>Department <select id="course-dept" class="dept-select"></select></label>
+        </div>
+        <div id="course-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============================ PROFILE DIALOG ============================ -->
+  <dialog id="profile">
+    <div class="dialog-head">
+      <h2 style="margin:0" id="profile-title">Student</h2>
+      <button class="secondary tiny" onclick="document.getElementById('profile').close()">Close</button>
+    </div>
+    <div class="dialog-body" id="profile-body"></div>
+  </dialog>
+
+  <script>
+    // All API calls go to /api/... ; Nginx forwards them to the api container
+    const API = "/api";
+    const $ = (id) => document.getElementById(id);
+    const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const fmt = (v, digits = 2) => (v == null ? "—" : Number(v).toFixed(digits));
+    const today = new Date().toISOString().slice(0, 10);
+
+    let departments = [];
+    let grading = null;
+    let students = [];
+    let editingId = null;
+
+    // ---------- API helper: turns FastAPI errors into {general, fields} ----------
+    async function api(path, options = {}) {
+      const res = await fetch(API + path, { headers: { "Content-Type": "application/json" }, ...options });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const err = new Error(typeof data.detail === "string" ? data.detail : "Please fix the highlighted fields");
+        err.fields = {};
+        if (Array.isArray(data.detail)) {
+          for (const d of data.detail) {
+            const field = d.loc[d.loc.length - 1];
+            err.fields[field] = d.msg.replace(/^Value error, /, "");
+          }
+        }
+        throw err;
+      }
+      return data;
+    }
+
+    function showMsg(el, text, ok) {
+      el.textContent = text;
+      el.className = "msg " + (ok ? "ok" : "error");
+      if (ok) setTimeout(() => { if (el.textContent === text) el.textContent = ""; }, 3500);
+    }
+
+    function clearErrors(form) {
+      form.querySelectorAll(".field-error").forEach((e) => (e.textContent = ""));
+      form.querySelectorAll(".invalid").forEach((e) => e.classList.remove("invalid"));
+    }
+
+    function setFieldError(form, name, msg) {
+      const input = form.elements[name];
+      if (!input) return false;
+      input.classList.add("invalid");
+      input.closest("label").querySelector(".field-error").textContent = msg;
+      return true;
+    }
+
+    function showErrors(form, msgEl, err) {
+      let unplaced = [];
+      for (const [field, msg] of Object.entries(err.fields || {})) {
+        if (!setFieldError(form, field, msg)) unplaced.push(`${field}: ${msg}`);
+      }
+      showMsg(msgEl, unplaced.length ? unplaced.join("; ") : err.message, false);
+      form.querySelector(".invalid")?.focus();
+    }
+
+    // ---------- tabs ----------
+    document.querySelectorAll("nav.tabs button").forEach((btn) =>
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+
+    function switchTab(name) {
+      if (!document.getElementById("tab-" + name)) name = "dashboard";
+      history.replaceState(null, "", "#" + name);
+      document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+      document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.id === "tab-" + name));
+      if (name === "dashboard") loadDashboard();
+      if (name === "students") loadStudents();
+      if (name === "marks") loadMarksStudents();
+      if (name === "courses") loadCourses();
+    }
+
+    // ---------- reference data ----------
+    async function loadReference() {
+      [departments, grading] = await Promise.all([api("/departments"), api("/grading")]);
+      document.querySelectorAll(".dept-select").forEach((sel) => {
+        const all = sel.dataset.all ? `<option value="">${esc(sel.dataset.all)}</option>` : "";
+        sel.innerHTML = all + departments.map((d) => `<option value="${esc(d.code)}">${esc(d.code)} — ${esc(d.name)}</option>`).join("");
+      });
+      $("grading-note").textContent =
+        `Internal (CIE) out of ${grading.internal_max} + External (SEE) out of ${grading.external_max}. ` +
+        `Pass needs external ≥ ${grading.min_external} and total ≥ ${grading.min_total}. ` +
+        `Grades: ` + grading.scale.map((g) => `${g.grade} ≥${g.min}`).join(", ") + ", else F.";
+    }
+
+    function deptName(code) {
+      return departments.find((d) => d.code === code)?.name ?? code;
+    }
+
+    function gradeFor(internal, external) {
+      const total = internal + external;
+      if (external < grading.min_external || total < grading.min_total) return "F";
+      return grading.scale.find((g) => total >= g.min)?.grade ?? "F";
+    }
+
+    // ============================ DASHBOARD ============================
+    async function loadDashboard() {
+      const d = await api("/dashboard");
+      const t = d.totals;
+      const tiles = [
+        ["Total students", t.students, `${t.graduated} graduated · ${t.left} left`],
+        ["Active students", t.active, `across ${t.departments} departments`],
+        ["Avg attendance", t.avg_attendance == null ? "—" : fmt(t.avg_attendance, 1) + "%", "active students"],
+        ["Avg CGPA", fmt(t.avg_cgpa), "students with results"],
+        ["Low attendance", t.low_attendance, `below ${d.low_attendance_limit}%`],
+        ["With backlogs", t.with_backlogs, "active students"],
+        ["Courses", t.courses, "8 semesters per department"],
+      ];
+      $("stats").innerHTML = tiles.map(([label, value, sub]) =>
+        `<div class="stat"><div class="label">${label}</div><div class="value">${esc(value)}</div><div class="sub">${esc(sub)}</div></div>`).join("");
+
+      const maxStudents = Math.max(1, ...d.departments.map((x) => x.students));
+      $("dept-rows").innerHTML = d.departments.map((x) => `
+        <tr class="clickable" onclick="showDepartment('${esc(x.code)}')">
+          <td><b>${esc(x.code)}</b> <span class="muted">${esc(x.name)}</span></td>
+          <td><div class="bar"><i style="width:${(x.students / maxStudents) * 120}px"></i>${x.students}</div></td>
+          <td class="num">${x.active}</td>
+          <td class="num">${x.avg_attendance == null ? "—" : fmt(x.avg_attendance, 1) + "%"}</td>
+          <td class="num">${fmt(x.avg_cgpa)}</td>
+          <td class="num ${x.backlogs ? "fail" : ""}">${x.backlogs}</td>
+        </tr>`).join("");
+
+      $("top-rows").innerHTML = d.top_performers.length ? d.top_performers.map((s, i) => `
+        <tr class="clickable" onclick="openProfile(${s.id})">
+          <td>${i + 1}</td><td>${esc(s.name)}<br><span class="muted">${esc(s.register_number)}</span></td>
+          <td>${esc(s.department_code)}</td><td class="num"><b>${fmt(s.cgpa)}</b></td>
+        </tr>`).join("") : `<tr><td colspan="4" class="muted">No results yet.</td></tr>`;
+
+      $("risk-note").textContent = `Active students with attendance below ${d.low_attendance_limit}% or with backlogs.`;
+      $("risk-rows").innerHTML = d.at_risk.length ? d.at_risk.map((s) => {
+        const reasons = [];
+        if (s.attendance < d.low_attendance_limit) reasons.push(`<span class="badge warn">Attendance ${fmt(s.attendance, 1)}%</span>`);
+        if (s.backlogs) reasons.push(`<span class="badge bad">${s.backlogs} backlog${s.backlogs > 1 ? "s" : ""}</span>`);
+        return `<tr class="clickable" onclick="openProfile(${s.id})">
+          <td>${esc(s.name)}<br><span class="muted">${esc(s.register_number)}</span></td>
+          <td>${esc(s.department_code)}</td><td>${reasons.join(" ")}</td></tr>`;
+      }).join("") : `<tr><td colspan="3" class="muted">Everyone is on track.</td></tr>`;
+
+      $("sem-head").innerHTML = d.semesters.map((s) => `<th class="num">Sem ${s.semester}</th>`).join("");
+      $("sem-row").innerHTML = d.semesters.map((s) => `<td class="num"><b>${s.students}</b></td>`).join("");
+    }
+
+    function showDepartment(code) {
+      $("filter-dept").value = code;
+      switchTab("students");
+    }
+
+    // ============================ STUDENTS ============================
+    async function loadStudents() {
+      const params = new URLSearchParams();
+      if ($("search").value.trim()) params.set("search", $("search").value.trim());
+      if ($("filter-dept").value) params.set("department", $("filter-dept").value);
+      if ($("filter-sem").value) params.set("semester", $("filter-sem").value);
+      if ($("filter-status").value) params.set("status", $("filter-status").value);
+      students = await api("/students?" + params);
+      $("student-count").textContent = `(${students.length})`;
+      $("student-rows").innerHTML = students.length ? students.map((s) => `
+        <tr>
+          <td><b>${esc(s.register_number)}</b></td>
+          <td>${esc(s.name)}<br><span class="muted">${esc(s.email)}</span></td>
+          <td>${esc(s.department_code)}</td>
+          <td class="num">${s.current_semester}</td>
+          <td>${esc(s.section)}</td>
+          <td class="num ${s.attendance < 75 ? "fail" : ""}">${fmt(s.attendance, 1)}%</td>
+          <td class="num">${fmt(s.cgpa)}</td>
+          <td class="num ${s.backlogs ? "fail" : ""}">${s.backlogs}</td>
+          <td><span class="badge ${esc(s.status)}">${esc(s.status)}</span></td>
+          <td style="white-space:nowrap">
+            <button class="tiny secondary" onclick="openProfile(${s.id})">View</button>
+            <button class="tiny secondary" onclick="openMarks(${s.id})" ${s.status === "left" ? "disabled" : ""}>Marks</button>
+            <button class="tiny secondary" onclick="editStudent(${s.id})">Edit</button>
+            <button class="tiny danger" onclick="deleteStudent(${s.id})">Delete</button>
+          </td>
+        </tr>`).join("") : `<tr><td colspan="10" class="muted">No students match these filters.</td></tr>`;
+    }
+
+    let searchTimer;
+    $("search").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(loadStudents, 250); });
+    ["filter-dept", "filter-sem", "filter-status"].forEach((id) => $(id).addEventListener("change", loadStudents));
+
+    // ---- client-side checks (the API repeats every one of them) ----
+    const PHONE_RE = /^[6-9]\d{9}$/;
+    const NAME_RE = /^[A-Za-z][A-Za-z .']*$/;
+    const cleanPhone = (v) => v.replace(/[\s-]/g, "").replace(/^\+91/, "").replace(/^0(?=\d{10}$)/, "");
+
+    function ageOn(dob, on) {
+      const a = new Date(dob), b = new Date(on);
+      let age = b.getFullYear() - a.getFullYear();
+      if (b.getMonth() < a.getMonth() || (b.getMonth() === a.getMonth() && b.getDate() < a.getDate())) age--;
+      return age;
+    }
+
+    function maxSemester(enrolled) {
+      const e = new Date(enrolled), t = new Date();
+      const months = (t.getFullYear() - e.getFullYear()) * 12 + (t.getMonth() - e.getMonth());
+      return Math.max(1, Math.min(8, Math.floor(months / 6) + 1));
+    }
+
+    function validateStudent(b) {
+      const e = {};
+      if (!b.department_code) e.department_code = "select a department";
+      if (!b.enrollment_date) e.enrollment_date = "enrollment date is required";
+      else if (b.enrollment_date > today) e.enrollment_date = "enrollment date cannot be in the future";
+      else if (b.enrollment_date < "2010-01-01") e.enrollment_date = "enrollment date cannot be before 2010";
+
+      if (!b.date_of_birth) e.date_of_birth = "date of birth is required";
+      else if (b.date_of_birth >= today) e.date_of_birth = "date of birth must be in the past";
+      else if (b.enrollment_date && !e.enrollment_date) {
+        const age = ageOn(b.date_of_birth, b.enrollment_date);
+        if (age < 16 || age > 30) e.date_of_birth = `must be 16-30 years old at enrollment (was ${age})`;
+      }
+
+      const reg = (b.register_number || "").toUpperCase();
+      const m = reg.match(/^(\d{2})(CSE|ECE|EEE|ME|CV)(\d{3})$/);
+      if (!reg) e.register_number = "register number is required";
+      else if (!m) e.register_number = "format is YY + DEPT + 3 digits, e.g. 23CSE014";
+      else if (m[3] === "000") e.register_number = "serial number cannot be 000";
+      else if (b.department_code && m[2] !== b.department_code) e.register_number = `department part should be ${b.department_code}`;
+      else if (b.enrollment_date && m[1] !== b.enrollment_date.slice(2, 4)) e.register_number = `year part should be ${b.enrollment_date.slice(2, 4)}`;
+
+      if (b.enrollment_date && !e.enrollment_date && Number(b.current_semester) > maxSemester(b.enrollment_date))
+        e.current_semester = `can be at most semester ${maxSemester(b.enrollment_date)} for this enrollment date`;
+      if (b.status === "graduated" && Number(b.current_semester) !== 8) e.status = "only a semester 8 student can be graduated";
+
+      if (b.attendance === "" || b.attendance == null) e.attendance = "attendance is required";
+      else if (Number(b.attendance) < 0 || Number(b.attendance) > 100) e.attendance = "must be between 0 and 100";
+
+      if (!b.name || b.name.trim().length < 2) e.name = "name is required";
+      else if (!NAME_RE.test(b.name.trim())) e.name = "only letters, spaces, dots and apostrophes";
+      if (!b.gender) e.gender = "select a gender";
+      if (!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$/.test(b.email || "")) e.email = "enter a valid email address";
+      if (!PHONE_RE.test(cleanPhone(b.phone || ""))) e.phone = "10-digit mobile number starting with 6-9";
+      if (!b.city || !NAME_RE.test(b.city.trim())) e.city = "enter a valid city name";
+      if (!b.guardian_name || !NAME_RE.test(b.guardian_name.trim())) e.guardian_name = "enter a valid name";
+      if (!PHONE_RE.test(cleanPhone(b.guardian_phone || ""))) e.guardian_phone = "10-digit mobile number starting with 6-9";
+      else if (cleanPhone(b.guardian_phone) === cleanPhone(b.phone || "")) e.guardian_phone = "must differ from the student's mobile";
+      return e;
+    }
+
+    // live register-number hint
+    function updateRegHint() {
+      const f = $("student-form");
+      const dept = f.elements.department_code.value, enr = f.elements.enrollment_date.value;
+      $("reg-hint").textContent = dept && enr ? `Should look like ${enr.slice(2, 4)}${dept}001` : "Format: YY + DEPT + 3 digits";
+    }
+    $("student-form").elements.department_code.addEventListener("change", updateRegHint);
+    $("student-form").elements.enrollment_date.addEventListener("change", updateRegHint);
+    $("student-form").elements.date_of_birth.max = today;
+    $("student-form").elements.enrollment_date.max = today;
+
+    $("student-form").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const form = ev.target;
+      clearErrors(form);
+      const body = Object.fromEntries(new FormData(form));
+      const errors = validateStudent(body);
+      if (Object.keys(errors).length) {
+        return showErrors(form, $("student-msg"), { fields: errors, message: "Please fix the highlighted fields" });
+      }
+      body.current_semester = Number(body.current_semester);
+      body.attendance = Number(body.attendance);
+      try {
+        await api(editingId ? `/students/${editingId}` : "/students", {
+          method: editingId ? "PUT" : "POST", body: JSON.stringify(body),
+        });
+        showMsg($("student-msg"), editingId ? "Student updated" : "Student registered", true);
+        resetForm();
+        loadStudents();
+      } catch (err) {
+        showErrors(form, $("student-msg"), err);
+      }
+    });
+
+    function editStudent(id) {
+      const s = students.find((x) => x.id === id);
+      const form = $("student-form");
+      clearErrors(form);
+      for (const el of form.elements) if (el.name) el.value = s[el.name] ?? "";
+      editingId = id;
+      $("form-title").textContent = `Edit student — ${s.register_number}`;
+      $("save-btn").textContent = "Update Student";
+      $("cancel-btn").hidden = false;
+      updateRegHint();
+      form.scrollIntoView({ behavior: "smooth" });
+    }
+
+    function resetForm() {
+      const form = $("student-form");
+      form.reset();
+      clearErrors(form);
+      editingId = null;
+      $("form-title").textContent = "Register a new student";
+      $("save-btn").textContent = "Register Student";
+      $("cancel-btn").hidden = true;
+      updateRegHint();
+    }
+    $("cancel-btn").addEventListener("click", resetForm);
+
+    async function deleteStudent(id) {
+      const s = students.find((x) => x.id === id);
+      if (!confirm(`Delete ${s.name} (${s.register_number}) and all their marks?`)) return;
+      await api(`/students/${id}`, { method: "DELETE" });
+      loadStudents();
+    }
+
+    // ---------- profile dialog ----------
+    async function openProfile(id) {
+      const r = await api(`/students/${id}/results`);
+      const s = r.student;
+      $("profile-title").textContent = `${s.name} · ${s.register_number}`;
+      const info = [
+        ["Department", s.department_name], ["Semester / Section", `${s.current_semester} / ${s.section}`],
+        ["Status", s.status], ["Attendance", `${fmt(s.attendance, 1)}%`],
+        ["Enrollment date", s.enrollment_date], ["Date of birth", `${s.date_of_birth} (age ${ageOn(s.date_of_birth, today)})`],
+        ["Gender", s.gender], ["Email", s.email], ["Mobile", s.phone], ["City", s.city],
+        ["Guardian", s.guardian_name], ["Guardian mobile", s.guardian_phone],
+      ];
+      $("profile-body").innerHTML = `
+        <div class="stats">
+          <div class="stat"><div class="label">CGPA</div><div class="value">${fmt(r.cgpa)}</div></div>
+          <div class="stat"><div class="label">Credits earned</div><div class="value">${r.credits_earned}</div></div>
+          <div class="stat"><div class="label">Backlogs</div><div class="value ${r.backlogs ? "fail" : ""}">${r.backlogs}</div></div>
+          <div class="stat"><div class="label">Attendance</div><div class="value ${s.attendance < 75 ? "fail" : ""}">${fmt(s.attendance, 1)}%</div></div>
+        </div>
+        <div class="details">${info.map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join("")}</div>
+        ${resultTables(r)}`;
+      $("profile").showModal();
+    }
+
+    function resultTables(r) {
+      if (!r.semesters.length) return `<p class="muted" style="margin-top:20px">No marks recorded yet.</p>`;
+      return r.semesters.map((sem) => `
+        <h3>Semester ${sem.semester} — SGPA ${fmt(sem.sgpa)} ${sem.backlogs ? `<span class="fail">· ${sem.backlogs} backlog${sem.backlogs > 1 ? "s" : ""}</span>` : ""}</h3>
+        <div class="wrap"><table>
+          <thead><tr><th>Code</th><th>Course</th><th class="num">Credits</th><th class="num">Internal</th><th class="num">External</th><th class="num">Total</th><th>Grade</th></tr></thead>
+          <tbody>${sem.courses.map((c) => `
+            <tr><td>${esc(c.code)}</td><td>${esc(c.name)}</td><td class="num">${c.credits}</td>
+            <td class="num">${c.internal}</td><td class="num">${c.external}</td><td class="num">${c.total}</td>
+            <td class="${c.grade === "F" ? "fail" : ""}">${c.grade}</td></tr>`).join("")}
+          </tbody>
+        </table></div>`).join("");
+    }
+
+    // ============================ MARKS ============================
+    let marksStudents = [];
+
+    async function openMarks(id) {
+      const s = students.find((x) => x.id === id);
+      $("marks-dept").value = s?.department_code ?? "";
+      switchTab("marks");
+      await loadMarksStudents(id);
+    }
+
+    async function loadMarksStudents(selectId) {
+      const dept = $("marks-dept").value;
+      const all = await api("/students" + (dept ? `?department=${dept}` : ""));
+      marksStudents = all.filter((s) => s.status !== "left");
+      const sel = $("marks-student");
+      const keep = selectId ?? Number(sel.value);
+      sel.innerHTML = marksStudents.map((s) =>
+        `<option value="${s.id}">${esc(s.register_number)} — ${esc(s.name)} (Sem ${s.current_semester})</option>`).join("");
+      if (!marksStudents.length) {
+        $("marks-sem").innerHTML = "";
+        $("marks-rows").innerHTML = `<tr><td colspan="8" class="muted">No students available.</td></tr>`;
+        $("marks-summary").innerHTML = "";
+        return;
+      }
+      if (marksStudents.some((s) => s.id === keep)) sel.value = keep;
+      fillSemesters(true);
+      await loadMarks();
+    }
+
+    function fillSemesters(jumpToCurrent) {
+      const s = marksStudents.find((x) => x.id === Number($("marks-student").value));
+      const prev = Number($("marks-sem").value);
+      // marks can be entered only up to the student's current semester
+      $("marks-sem").innerHTML = Array.from({ length: s.current_semester }, (_, i) => `<option>${i + 1}</option>`).join("");
+      $("marks-sem").value = !jumpToCurrent && prev && prev <= s.current_semester ? prev : s.current_semester;
+    }
+
+    async function loadMarks() {
+      const sid = Number($("marks-student").value);
+      if (!sid) return;
+      const sem = Number($("marks-sem").value);
+      const r = await api(`/students/${sid}/results`);
+      const courses = await api(`/courses?department=${r.student.department_code}&semester=${sem}`);
+      const existing = {};
+      r.semesters.forEach((s) => s.courses.forEach((c) => (existing[c.course_id] = c)));
+
+      $("marks-rows").innerHTML = courses.length ? courses.map((c) => {
+        const m = existing[c.id];
+        return `<tr data-course="${c.id}">
+          <td>${esc(c.code)}</td><td>${esc(c.name)}</td><td class="num">${c.credits}</td>
+          <td><input class="mark int" type="number" min="0" max="40" step="1" value="${m?.internal ?? ""}"></td>
+          <td><input class="mark ext" type="number" min="0" max="60" step="1" value="${m?.external ?? ""}"></td>
+          <td class="num total">${m ? m.total : ""}</td>
+          <td class="grade ${m?.grade === "F" ? "fail" : ""}">${m ? m.grade : ""}</td>
+          <td>${m ? `<button class="tiny danger" onclick="deleteMark(${sid}, ${c.id})">Clear</button>` : ""}</td>
+        </tr>`;
+      }).join("") : `<tr><td colspan="8" class="muted">No courses for this semester. Add them in the Courses tab.</td></tr>`;
+
+      document.querySelectorAll("#marks-rows tr[data-course]").forEach((tr) =>
+        tr.querySelectorAll("input").forEach((inp) => inp.addEventListener("input", () => previewRow(tr))));
+
+      const semResult = r.semesters.find((x) => x.semester === sem);
+      $("marks-summary").innerHTML = `
+        <div class="stats">
+          <div class="stat"><div class="label">SGPA (sem ${sem})</div><div class="value">${fmt(semResult?.sgpa)}</div></div>
+          <div class="stat"><div class="label">CGPA</div><div class="value">${fmt(r.cgpa)}</div></div>
+          <div class="stat"><div class="label">Credits earned</div><div class="value">${r.credits_earned}</div></div>
+          <div class="stat"><div class="label">Total backlogs</div><div class="value ${r.backlogs ? "fail" : ""}">${r.backlogs}</div></div>
+        </div>
+        <button class="secondary" onclick="openProfile(${sid})">View full result</button>`;
+    }
+
+    function previewRow(tr) {
+      const i = tr.querySelector(".int"), e = tr.querySelector(".ext");
+      i.classList.toggle("invalid", i.value !== "" && (+i.value < 0 || +i.value > 40 || !Number.isInteger(+i.value)));
+      e.classList.toggle("invalid", e.value !== "" && (+e.value < 0 || +e.value > 60 || !Number.isInteger(+e.value)));
+      const total = tr.querySelector(".total"), grade = tr.querySelector(".grade");
+      if (i.value === "" || e.value === "" || i.classList.contains("invalid") || e.classList.contains("invalid")) {
+        total.textContent = ""; grade.textContent = ""; return;
+      }
+      const g = gradeFor(+i.value, +e.value);
+      total.textContent = +i.value + +e.value;
+      grade.textContent = g;
+      grade.className = "grade " + (g === "F" ? "fail" : "");
+    }
+
+    $("marks-dept").addEventListener("change", () => loadMarksStudents());
+    $("marks-student").addEventListener("change", () => { fillSemesters(true); loadMarks(); });
+    $("marks-sem").addEventListener("change", loadMarks);
+
+    $("save-marks").addEventListener("click", async () => {
+      const sid = Number($("marks-student").value);
+      const entries = [];
+      for (const tr of document.querySelectorAll("#marks-rows tr[data-course]")) {
+        const i = tr.querySelector(".int"), e = tr.querySelector(".ext");
+        if (i.value === "" && e.value === "") continue;
+        const code = tr.children[0].textContent;
+        if (i.value === "" || e.value === "") return showMsg($("marks-msg"), `${code}: enter both internal and external marks`, false);
+        if (i.classList.contains("invalid")) return showMsg($("marks-msg"), `${code}: internal must be a whole number 0-40`, false);
+        if (e.classList.contains("invalid")) return showMsg($("marks-msg"), `${code}: external must be a whole number 0-60`, false);
+        entries.push({ course_id: Number(tr.dataset.course), internal: Number(i.value), external: Number(e.value) });
+      }
+      if (!entries.length) return showMsg($("marks-msg"), "Enter marks for at least one course", false);
+      try {
+        await api(`/students/${sid}/marks`, { method: "PUT", body: JSON.stringify(entries) });
+        showMsg($("marks-msg"), `Saved marks for ${entries.length} course${entries.length > 1 ? "s" : ""}`, true);
+        loadMarks();
+      } catch (err) {
+        showMsg($("marks-msg"), Object.values(err.fields || {}).join("; ") || err.message, false);
+      }
+    });
+
+    async function deleteMark(sid, cid) {
+      if (!confirm("Clear the marks for this course?")) return;
+      await api(`/students/${sid}/marks/${cid}`, { method: "DELETE" });
+      loadMarks();
+    }
+
+    // ============================ COURSES ============================
+    async function loadCourses() {
+      const courses = await api(`/courses?department=${$("course-dept").value}`);
+      if (!courses.length) { $("course-list").innerHTML = `<p class="muted">No courses for this department yet.</p>`; return; }
+      const bySem = {};
+      courses.forEach((c) => (bySem[c.semester] ??= []).push(c));
+      $("course-list").innerHTML = Object.entries(bySem).map(([sem, list]) => `
+        <h3>Semester ${sem}</h3>
+        <table><tbody>${list.map((c) => `
+          <tr><td style="width:110px"><b>${esc(c.code)}</b></td><td>${esc(c.name)}</td>
+          <td style="width:80px"><button class="tiny danger" onclick="deleteCourse(${c.id}, '${esc(c.code)}')">Delete</button></td></tr>`).join("")}
+        </tbody></table>`).join("");
+    }
+    $("course-dept").addEventListener("change", loadCourses);
+
+    $("course-form").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const form = ev.target;
+      clearErrors(form);
+      const body = Object.fromEntries(new FormData(form));
+      body.code = body.code.trim().toUpperCase();
+      const errors = {};
+      if (!/^[A-Z]{2,4}\d{3}$/.test(body.code)) errors.code = "e.g. CSE306";
+      else if (!body.code.startsWith(body.department_code)) errors.code = `must start with ${body.department_code}`;
+      if (body.name.trim().length < 3) errors.name = "at least 3 characters";
+      if (!(Number(body.credits) >= 1 && Number(body.credits) <= 10 && Number.isInteger(Number(body.credits)))) errors.credits = "1-10";
+      if (Object.keys(errors).length) return showErrors(form, $("course-msg"), { fields: errors, message: "Please fix the highlighted fields" });
+      body.semester = Number(body.semester);
+      body.credits = Number(body.credits);
+      try {
+        await api("/courses", { method: "POST", body: JSON.stringify(body) });
+        showMsg($("course-msg"), `Added ${body.code}`, true);
+        form.reset();
+        $("course-dept").value = body.department_code;
+        loadCourses();
+      } catch (err) {
+        showErrors(form, $("course-msg"), err);
+      }
+    });
+
+    async function deleteCourse(id, code) {
+      if (!confirm(`Delete course ${code}?`)) return;
+      try {
+        await api(`/courses/${id}`, { method: "DELETE" });
+        loadCourses();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    // ============================ START ============================
+    async function start() {
+      try {
+        await api("/health");
+        $("status").textContent = "● API connected";
+      } catch {
+        $("status").textContent = "● API not reachable";
+        $("status").classList.add("down");
+        return;
+      }
+      await loadReference();
+      updateRegHint();
+      switchTab(location.hash.slice(1) || "dashboard");  // open the tab named in the URL, e.g. #students
+    }
+    start();
+  </script>
+</body>
+
+</html>

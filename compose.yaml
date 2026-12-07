@@ -1,0 +1,60 @@
+name: engineering-sms
+
+services:
+  db:
+    image: postgres:16
+    env_file: .env
+    volumes:
+      - esms-data:/var/lib/postgresql/data
+    networks:
+      - esms-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: ./backend
+    image: esms-api
+    env_file: .env
+    ports:
+      - "5001:8000"
+    networks:
+      - esms-net
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  frontend:
+    build: ./frontend
+    image: esms-frontend
+    ports:
+      - "8090:80"
+    networks:
+      - esms-net
+    depends_on:
+      api:
+        condition: service_healthy
+
+  adminer:
+    image: adminer:5
+    ports:
+      - "8091:8080"
+    networks:
+      - esms-net
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  esms-data:
+
+networks:
+  esms-net:
